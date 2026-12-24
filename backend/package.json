@@ -1,0 +1,31 @@
+{
+  "name": "fundflow-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "FundFlow Backend API & Automated 5-Minute Funding Discovery Engine",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.js",
+    "seed": "node src/scripts/seed.js",
+    "scan:once": "node src/scripts/runScanOnce.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "fundflow": "file:..",
+    "helmet": "^8.0.0",
+    "mongoose": "^8.9.5",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.10.0",
+    "rss-parser": "^3.13.0"
+  }
+}

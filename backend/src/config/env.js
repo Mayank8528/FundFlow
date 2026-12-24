@@ -1,0 +1,75 @@
+import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load backend/.env first, falling back to root .env if present
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+
+function toBool(value, fallback = false) {
+  if (value === undefined || value === '') return fallback;
+  return ['true', '1', 'yes', 'on'].includes(String(value).trim().toLowerCase());
+}
+
+function toInt(value, fallback) {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  isProduction: process.env.NODE_ENV === 'production',
+  port: toInt(process.env.PORT, 5000),
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
+  backendUrl: process.env.BACKEND_URL || 'http://localhost:5000',
+
+  mongodbUri: (process.env.MONGODB_URI || '').trim(),
+
+  geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
+  geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
+
+  newsApiKey: (process.env.NEWS_API_KEY || '').trim(),
+  gdeltEnabled: toBool(process.env.GDELT_ENABLED, true),
+
+  gmailUser: (process.env.GMAIL_USER || '').trim(),
+  gmailAppPassword: (process.env.GMAIL_APP_PASSWORD || '').trim(),
+  notificationEmail: (process.env.NOTIFICATION_EMAIL || process.env.GMAIL_USER || '').trim(),
+  smtpHost: (process.env.SMTP_HOST || 'smtp.gmail.com').trim(),
+  smtpPort: toInt(process.env.SMTP_PORT, 465),
+  smtpSecure: toBool(process.env.SMTP_SECURE, true),
+
+  schedulerEnabled: toBool(process.env.SCHEDULER_ENABLED, true),
+  scanIntervalMinutes: Math.max(1, toInt(process.env.SCAN_INTERVAL_MINUTES, 5)),
+  scanOnStartup: toBool(process.env.SCAN_ON_STARTUP, true),
+  maxAiArticlesPerScan: toInt(process.env.MAX_AI_ARTICLES_PER_SCAN, 25),
+  requestTimeoutMs: toInt(process.env.REQUEST_TIMEOUT_MS, 15000),
+  dailyDigestHourUtc: Math.min(23, Math.max(0, Number.parseInt(process.env.DAILY_DIGEST_HOUR_UTC ?? '3', 10) || 3)),
+
+  demoModeAllowed: toBool(process.env.DEMO_MODE_ALLOWED, true),
+  trustProxy: toBool(process.env.TRUST_PROXY, true),
+};
+
+export function hasSecret(value) {
+  return Boolean(value && String(value).trim().length > 0);
+}
+
+/**
+ * Returns non-secret configuration presence flags. Never returns raw credentials.
+ */
+export function getSafeConfigFlags() {
+  return {
+    mongodbConfigured: hasSecret(env.mongodbUri),
+    geminiConfigured: hasSecret(env.geminiApiKey),
+    geminiModel: env.geminiModel,
+    newsApiConfigured: hasSecret(env.newsApiKey),
+    gdeltEnabled: env.gdeltEnabled,
+    gmailConfigured: hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword),
+    notificationRecipientConfigured: hasSecret(env.notificationEmail),
+    schedulerEnabled: env.schedulerEnabled,
+    scanIntervalMinutes: env.scanIntervalMinutes,
+    demoModeAllowed: env.demoModeAllowed,
+  };
+}

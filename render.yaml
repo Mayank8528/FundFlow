@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: fundflow-backend
+    runtime: node
+    rootDir: backend
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/ping
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: NEWS_API_KEY
+        sync: false
+      - key: GDELT_ENABLED
+        value: "true"
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      - key: NOTIFICATION_EMAIL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+      - key: SCHEDULER_ENABLED
+        value: "true"
+      - key: SCAN_INTERVAL_MINUTES
+        value: "5"
+      - key: SCAN_ON_STARTUP
+        value: "true"
+      - key: DEMO_MODE_ALLOWED
+        value: "false"
