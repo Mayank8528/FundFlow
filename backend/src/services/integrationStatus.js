@@ -9,12 +9,18 @@ const runtimeStatus = {
   },
   gmail: {
     status:
-      hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword) ? 'Configured' : 'Not Configured',
+      hasSecret(env.brevoApiKey) ||
+      hasSecret(env.resendApiKey) ||
+      (hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword))
+        ? 'Configured'
+        : 'Not Configured',
     lastTestedAt: null,
     lastError:
-      hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword)
+      hasSecret(env.brevoApiKey) ||
+      hasSecret(env.resendApiKey) ||
+      (hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword))
         ? null
-        : 'GMAIL_USER / GMAIL_APP_PASSWORD not set',
+        : 'Set BREVO_API_KEY (recommended for Render Free) or GMAIL_USER / GMAIL_APP_PASSWORD',
     lastSuccessfulDelivery: null,
   },
   newsApi: {
@@ -64,15 +70,22 @@ export function getIntegrationsOverview() {
       helpUrl: 'https://aistudio.google.com/app/apikey',
     },
     gmail: {
-      name: 'Gmail SMTP Notifications',
+      name: hasSecret(env.brevoApiKey)
+        ? 'Email Alerts (Brevo HTTPS API)'
+        : hasSecret(env.resendApiKey)
+        ? 'Email Alerts (Resend HTTPS API)'
+        : 'Gmail SMTP Notifications',
       status: runtimeStatus.gmail.status,
-      configured: hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword),
+      configured:
+        hasSecret(env.brevoApiKey) ||
+        hasSecret(env.resendApiKey) ||
+        (hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword)),
       recipientConfigured: hasSecret(env.notificationEmail),
       lastTestedAt: runtimeStatus.gmail.lastTestedAt,
       lastSuccessfulDelivery: runtimeStatus.gmail.lastSuccessfulDelivery,
       lastError: runtimeStatus.gmail.lastError,
-      envVars: ['GMAIL_USER', 'GMAIL_APP_PASSWORD', 'NOTIFICATION_EMAIL'],
-      helpUrl: 'https://myaccount.google.com/apppasswords',
+      envVars: ['BREVO_API_KEY', 'EMAIL_FROM', 'NOTIFICATION_EMAIL', 'GMAIL_USER', 'GMAIL_APP_PASSWORD'],
+      helpUrl: 'https://www.brevo.com/',
     },
     newsApi: {
       name: 'NewsAPI.org (Optional)',

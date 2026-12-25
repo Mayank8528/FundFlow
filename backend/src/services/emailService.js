@@ -1,3 +1,4 @@
+import axios from 'axios';
 import nodemailer from 'nodemailer';
 import { env, hasSecret } from '../config/env.js';
 import { FundingEvent, Notification, UserSettings } from '../models/index.js';
@@ -13,11 +14,15 @@ import { logger } from '../utils/logger.js';
 let cachedTransporter = null;
 
 export function isEmailConfigured() {
-  return hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword);
+  return (
+    hasSecret(env.brevoApiKey) ||
+    hasSecret(env.resendApiKey) ||
+    (hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword))
+  );
 }
 
 function getTransporter() {
-  if (!isEmailConfigured()) return null;
+  if (!hasSecret(env.gmailUser) || !hasSecret(env.gmailAppPassword)) return null;
   if (cachedTransporter) return cachedTransporter;
 
   cachedTransporter = nodemailer.createTransport({
@@ -42,9 +47,73 @@ export function resolveRecipient(settings) {
 }
 
 export async function deliverEmail({ to, subject, html, text }) {
+  const fromEmail = env.emailFrom || env.gmailUser || env.notificationEmail;
+
+  // 1. Brevo HTTPS API (works on Render Free tier — port 443, no SMTP block)
+  if (hasSecret(env.brevoApiKey)) {
+    if (!fromEmail) {
+      throw new Error('Set EMAIL_FROM (your verified sender email in Brevo) in environment variables.');
+    }
+    try {
+      const response = await axios.post(
+        'https://api.brevo.com/v3/smtp/email',
+        {
+          sender: { name: 'FundFlow Radar', email: fromEmail },
+          to: [{ email: to }],
+          subject,
+          htmlContent: html,
+          textContent: text,
+        },
+        {
+          timeout: 12000,
+          headers: {
+            'api-key': env.brevoApiKey,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+        }
+      );
+      markIntegrationStatus('gmail', 'Tested', null);
+      return { messageId: response.data?.messageId || null, provider: 'brevo_api' };
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message;
+      throw new Error(`Brevo API error: ${msg}`);
+    }
+  }
+
+  // 2. Resend HTTPS API (optional alternative — port 443)
+  if (hasSecret(env.resendApiKey)) {
+    const resendFrom = env.emailFrom || 'FundFlow Radar <onboarding@resend.dev>';
+    try {
+      const response = await axios.post(
+        'https://api.resend.com/emails',
+        {
+          from: resendFrom,
+          to: [to],
+          subject,
+          html,
+          text,
+        },
+        {
+          timeout: 12000,
+          headers: {
+            Authorization: `Bearer ${env.resendApiKey}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      markIntegrationStatus('gmail', 'Tested', null);
+      return { messageId: response.data?.id || null, provider: 'resend_api' };
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message;
+      throw new Error(`Resend API error: ${msg}`);
+    }
+  }
+
+  // 3. Gmail SMTP fallback (local dev & paid Render Starter)
   const transporter = getTransporter();
   if (!transporter) {
-    throw new Error('Gmail SMTP is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in backend/.env.');
+    throw new Error('Email is not configured. Set BREVO_API_KEY (recommended for Render Free) or GMAIL_USER / GMAIL_APP_PASSWORD.');
   }
 
   const info = await transporter.sendMail({

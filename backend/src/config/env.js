@@ -41,6 +41,11 @@ export const env = {
   smtpPort: toInt(process.env.SMTP_PORT, 465),
   smtpSecure: toBool(process.env.SMTP_SECURE, true),
 
+  // HTTPS Email API providers (bypass Render Free SMTP port blocks — port 443)
+  brevoApiKey: (process.env.BREVO_API_KEY || '').trim(),
+  resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
+  emailFrom: (process.env.EMAIL_FROM || process.env.GMAIL_USER || '').trim(),
+
   schedulerEnabled: toBool(process.env.SCHEDULER_ENABLED, true),
   scanIntervalMinutes: Math.max(1, toInt(process.env.SCAN_INTERVAL_MINUTES, 5)),
   scanOnStartup: toBool(process.env.SCAN_ON_STARTUP, true),
@@ -85,7 +90,15 @@ export function getSafeConfigFlags() {
     geminiModel: env.geminiModel,
     newsApiConfigured: hasSecret(env.newsApiKey),
     gdeltEnabled: env.gdeltEnabled,
-    gmailConfigured: hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword),
+    gmailConfigured:
+      hasSecret(env.brevoApiKey) ||
+      hasSecret(env.resendApiKey) ||
+      (hasSecret(env.gmailUser) && hasSecret(env.gmailAppPassword)),
+    emailProvider: hasSecret(env.brevoApiKey)
+      ? 'brevo_api'
+      : hasSecret(env.resendApiKey)
+      ? 'resend_api'
+      : 'gmail_smtp',
     notificationRecipientConfigured: hasSecret(env.notificationEmail),
     schedulerEnabled: env.schedulerEnabled,
     scanIntervalMinutes: env.scanIntervalMinutes,
