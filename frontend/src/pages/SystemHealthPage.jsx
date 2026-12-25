@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Activity, Clock, Database, Mail, Play, RefreshCw } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Activity, AlertTriangle, CheckCircle2, Clock, Database, Mail, Play, RefreshCw } from 'lucide-react';
 import { api, extractApiError } from '../services/api.js';
 import { StatCard } from '../components/StatCard.jsx';
 import { LoadingState } from '../components/StateViews.jsx';
@@ -8,19 +8,28 @@ import { formatDateTime, formatRelativeTime } from '../utils/formatters.js';
 export function SystemHealthPage({ refreshKey, onRunScan, scanning }) {
   const [data, setData] = useState(null);
   const [hiringHealth, setHiringHealth] = useState(null);
+  const [retryState, setRetryState] = useState({ job: null, queue: null });
+  const [retrying, setRetrying] = useState(false);
+  const [confirmExhausted, setConfirmExhausted] = useState(false);
+  const [retryNotice, setRetryNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const pollRef = useRef(null);
 
   async function load() {
     setLoading(true);
     setError('');
     try {
-      const [res, hiringRes] = await Promise.all([
+      const [res, hiringRes, retryRes] = await Promise.all([
         api.get('/dashboard/health'),
         api.get('/hiring/health').catch(() => ({ data: null })),
+        api.get('/notifications/retry/latest').catch(() => ({ data: null })),
       ]);
       setData(res.data);
       setHiringHealth(hiringRes.data);
+      if (retryRes.data) {
+        setRetryState({ job: retryRes.data.job || null, queue: retryRes.data.queue || null });
+      }
     } catch (err) {
       setError(extractApiError(err));
     } finally {
@@ -28,16 +37,96 @@ export function SystemHealthPage({ refreshKey, onRunScan, scanning }) {
     }
   }
 
+  function stopPolling() {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }
+
+  function startPolling(jobId) {
+    stopPolling();
+    pollRef.current = setInterval(async () => {
+      try {
+        const res = await api.get(`/notifications/retry/${encodeURIComponent(jobId)}`);
+        const job = res.data.job;
+        const queue = res.data.queue;
+        setRetryState({ job, queue });
+        if (job && !['queued', 'running'].includes(job.status)) {
+          stopPolling();
+          setRetrying(false);
+          setRetryNotice({
+            type: job.status === 'completed' ? 'success' : 'error',
+            text:
+              job.status === 'completed'
+                ? `Retry job completed: ${job.sentCount} sent, ${job.failedCount} failed, ${job.skippedCount} skipped.`
+                : job.errorMessage || `Retry job ended with status: ${job.status}.`,
+          });
+          load();
+        }
+      } catch (err) {
+        stopPolling();
+        setRetrying(false);
+        setRetryNotice({ type: 'error', text: extractApiError(err, 'Failed to poll retry job status.') });
+      }
+    }, 1500);
+  }
+
   useEffect(() => {
     load();
+    return () => stopPolling();
   }, [refreshKey]);
 
-  async function handleRetryEmails() {
+  useEffect(() => {
+    const activeJob = retryState.job;
+    if (activeJob && ['queued', 'running'].includes(activeJob.status) && !pollRef.current) {
+      setRetrying(true);
+      startPolling(activeJob.jobId);
+    }
+  }, [retryState.job?.jobId, retryState.job?.status]);
+
+  async function handleRetryEmails(includeExhausted = false) {
+    setConfirmExhausted(false);
+    setRetrying(true);
+    setRetryNotice(null);
+    setError('');
     try {
-      await api.post('/notifications/retry');
-      load();
+      const res = await api.post('/notifications/retry', { includeExhausted });
+      const { jobId, status, totalCount, message } = res.data;
+      setRetryNotice({
+        type: 'info',
+        text: message || `Retry job ${jobId} queued.`,
+      });
+      setRetryState((prev) => ({
+        ...prev,
+        job: {
+          jobId,
+          status,
+          mode: includeExhausted ? 'include_exhausted' : 'due_only',
+          totalCount: totalCount || 0,
+          processedCount: 0,
+          sentCount: 0,
+          failedCount: 0,
+          skippedCount: 0,
+        },
+      }));
+      if (status === 'queued' || status === 'running') {
+        startPolling(jobId);
+      } else {
+        setRetrying(false);
+        load();
+      }
     } catch (err) {
-      setError(extractApiError(err));
+      setRetrying(false);
+      if (err?.response?.status === 409 && err.response?.data?.activeJobId) {
+        setRetryNotice({
+          type: 'info',
+          text: 'A retry job is already running — tracking its live progress.',
+        });
+        startPolling(err.response.data.activeJobId);
+      } else {
+        setRetryNotice({ type: 'error', text: extractApiError(err, 'Could not start email retry job.') });
+      }
     }
   }
 
@@ -114,17 +203,122 @@ export function SystemHealthPage({ refreshKey, onRunScan, scanning }) {
           </div>
         </div>
 
-        <div className="ff-card p-5 flex flex-col justify-between">
+        <div className="ff-card p-5 flex flex-col justify-between space-y-4">
           <div>
             <h3 className="text-sm font-semibold text-white">Email Delivery Queue</h3>
-            <p className="mt-1 text-xs text-slate-400">
-              Pending: {data?.notifications?.pending ?? 0} • Sent: {data?.notifications?.sent ?? 0} • Failed: {data?.notifications?.failed ?? 0}
-            </p>
+            <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]">
+              <div className="rounded bg-surface border border-border p-2">
+                <div className="font-mono font-bold text-amber-400">{retryState.queue?.pending ?? data?.notifications?.pending ?? 0}</div>
+                <div className="text-slate-500">Pending</div>
+              </div>
+              <div className="rounded bg-surface border border-border p-2">
+                <div className="font-mono font-bold text-emerald-400">{retryState.queue?.sent ?? data?.notifications?.sent ?? 0}</div>
+                <div className="text-slate-500">Sent</div>
+              </div>
+              <div className="rounded bg-surface border border-border p-2">
+                <div className="font-mono font-bold text-sky-400">{retryState.queue?.retryable ?? 0}</div>
+                <div className="text-slate-500">Retryable</div>
+              </div>
+              <div className="rounded bg-surface border border-border p-2">
+                <div className="font-mono font-bold text-red-400">{retryState.queue?.exhausted ?? 0}</div>
+                <div className="text-slate-500">Exhausted</div>
+              </div>
+            </div>
+
+            {retryState.job && (
+              <div className="mt-3 rounded-lg border border-border bg-surface p-3 text-xs space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-slate-200">
+                    Job <code className="text-[10px] text-indigo-300">{retryState.job.jobId}</code>
+                  </span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                      retryState.job.status === 'completed'
+                        ? 'bg-emerald-500/15 text-emerald-400'
+                        : retryState.job.status === 'running' || retryState.job.status === 'queued'
+                        ? 'bg-sky-500/15 text-sky-400'
+                        : 'bg-red-500/15 text-red-400'
+                    }`}
+                  >
+                    {retryState.job.status}
+                  </span>
+                </div>
+                {retryState.job.totalCount > 0 && (
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
+                    <div
+                      className="h-full rounded-full bg-indigo-500 transition-all"
+                      style={{
+                        width: `${Math.min(100, Math.round(((retryState.job.processedCount || 0) / retryState.job.totalCount) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-3 text-[11px] text-slate-400 tabular-nums">
+                  <span>Processed: {retryState.job.processedCount ?? 0}/{retryState.job.totalCount ?? 0}</span>
+                  <span className="text-emerald-400">Sent: {retryState.job.sentCount ?? 0}</span>
+                  <span className="text-red-400">Failed: {retryState.job.failedCount ?? 0}</span>
+                  <span>Skipped: {retryState.job.skippedCount ?? 0}</span>
+                </div>
+              </div>
+            )}
+
+            {retryNotice && (
+              <div
+                className={`mt-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
+                  retryNotice.type === 'error'
+                    ? 'border-red-500/30 bg-red-500/10 text-red-200'
+                    : retryNotice.type === 'success'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                    : 'border-sky-500/30 bg-sky-500/10 text-sky-200'
+                }`}
+              >
+                {retryNotice.type === 'error' ? (
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span>{retryNotice.text}</span>
+              </div>
+            )}
+
+            {confirmExhausted && (
+              <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 space-y-2">
+                <p>
+                  This will explicitly retry up to <strong>{retryState.queue?.exhausted ?? 0}</strong> failed funding alert(s) that already reached max attempts (3/3). Sent emails and outreach messages are never touched.
+                </p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => handleRetryEmails(true)} className="ff-btn-primary !py-1 !px-2.5 !text-[11px]">
+                    Confirm &amp; Queue Exhausted Retry
+                  </button>
+                  <button type="button" onClick={() => setConfirmExhausted(false)} className="ff-btn-secondary !py-1 !px-2.5 !text-[11px]">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-          <div className="mt-4">
-            <button type="button" onClick={handleRetryEmails} className="ff-btn-secondary !text-xs">
-              Retry Failed Deliveries
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => handleRetryEmails(false)}
+              disabled={retrying}
+              className="ff-btn-secondary !text-xs"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${retrying ? 'animate-spin' : ''}`} />
+              {retrying ? 'Processing Retry Job...' : 'Retry Failed Deliveries'}
             </button>
+
+            {(retryState.queue?.exhausted ?? 0) > 0 && !confirmExhausted && (
+              <button
+                type="button"
+                onClick={() => setConfirmExhausted(true)}
+                disabled={retrying}
+                className="ff-btn-secondary !text-xs !border-amber-500/40 !text-amber-300"
+              >
+                Retry Exhausted ({retryState.queue.exhausted})
+              </button>
+            )}
           </div>
         </div>
       </div>

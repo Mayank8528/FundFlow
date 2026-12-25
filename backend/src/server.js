@@ -2,6 +2,7 @@ import app from './app.js';
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { seedDefaults } from './services/sourceSeeder.js';
+import { recoverInterruptedRetryJobs } from './services/emailRetryJobService.js';
 import { startScheduler, stopScheduler } from './jobs/scheduler.js';
 import {
   startHiringScheduler,
@@ -28,6 +29,10 @@ async function bootstrap() {
 
   if (dbConnected) {
     const { settings } = await seedDefaults();
+    const recovery = await recoverInterruptedRetryJobs({ forceAllRunning: true });
+    if (recovery.interruptedJobs > 0 || recovery.releasedLocks > 0) {
+      logger.warn('Recovered interrupted email retry jobs on startup', recovery);
+    }
     if (settings?.scheduler) {
       schedulerOptions = {
         enabled: settings.scheduler.enabled ?? env.schedulerEnabled,

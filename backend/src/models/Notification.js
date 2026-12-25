@@ -64,6 +64,23 @@ const notificationSchema = new mongoose.Schema(
       type: [mongoose.Schema.Types.ObjectId],
       default: [],
     },
+    processingLock: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    lockedAt: {
+      type: Date,
+      default: null,
+    },
+    manualRetryCount: {
+      type: Number,
+      default: 0,
+    },
+    lastManualRetryAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
