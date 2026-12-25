@@ -7,6 +7,10 @@ import {
   startHiringScheduler,
   stopHiringScheduler,
 } from './modules/hiring/hiring.scheduler.js';
+import {
+  startFollowUpScheduler,
+  stopFollowUpScheduler,
+} from './modules/outreach/followup.scheduler.js';
 import { logger } from './utils/logger.js';
 
 async function bootstrap() {
@@ -53,12 +57,14 @@ async function bootstrap() {
   if (dbConnected) {
     startScheduler(schedulerOptions);
     startHiringScheduler(hiringSchedulerOptions);
+    startFollowUpScheduler();
   }
 
   const shutdown = async (signal) => {
     logger.info(`Received ${signal}. Shutting down FundFlow gracefully...`);
     stopScheduler();
     stopHiringScheduler();
+    stopFollowUpScheduler();
     server.close(async () => {
       await disconnectDB();
       process.exit(0);

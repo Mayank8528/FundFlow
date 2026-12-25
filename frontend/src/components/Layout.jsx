@@ -5,13 +5,19 @@ import {
   BarChart3,
   Bookmark,
   Briefcase,
+  CalendarClock,
   Database,
+  FileText,
+  Kanban,
   LayoutDashboard,
   Menu,
   Play,
   Radar,
+  Send,
   Settings,
+  TrendingUp,
   UserCheck,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
@@ -21,9 +27,16 @@ const NAV_ITEMS = [
   { to: '/feed', label: 'Funding Feed', icon: Zap },
   { to: '/hiring', label: 'Hiring Dashboard', icon: Briefcase },
   { to: '/jobs', label: 'Job Opportunities', icon: Radar },
+  { to: '/outreach', label: 'Outreach Dashboard', icon: Send },
+  { to: '/contacts', label: 'Contacts', icon: Users },
+  { to: '/outreach-generator', label: 'Outreach Generator', icon: TrendingUp },
+  { to: '/crm', label: 'Application CRM', icon: Kanban },
+  { to: '/followups', label: 'Follow-up Calendar', icon: CalendarClock },
+  { to: '/resumes', label: 'Resume Manager', icon: FileText },
+  { to: '/outreach-analytics', label: 'Outreach Analytics', icon: BarChart3 },
   { to: '/profile', label: 'Candidate Profile', icon: UserCheck },
   { to: '/saved', label: 'Saved Startups', icon: Bookmark },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/analytics', label: 'Funding Analytics', icon: BarChart3 },
   { to: '/sources', label: 'Sources', icon: Database },
   { to: '/health', label: 'System Health', icon: Activity },
   { to: '/settings', label: 'Settings & Integrations', icon: Settings },
@@ -42,7 +55,7 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
           <div>
             <div className="text-base font-bold tracking-tight text-white">FundFlow</div>
             <div className="text-[10px] font-medium uppercase tracking-widest text-indigo-400">
-              Funding &amp; Hiring V2
+              Funding • Hiring • CRM V3
             </div>
           </div>
         </div>

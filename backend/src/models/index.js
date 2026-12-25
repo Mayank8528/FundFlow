@@ -7,3 +7,7 @@ export { UserSettings } from './UserSettings.js';
 export { ScanLog } from './ScanLog.js';
 export { CandidateProfile } from '../modules/candidate/candidate.model.js';
 export { Job, HiringScan, JobNotification } from '../modules/hiring/hiring.model.js';
+export { Contact } from '../modules/contacts/contact.model.js';
+export { OutreachMessage, FollowUp } from '../modules/outreach/outreach.model.js';
+export { Application, ActivityLog } from '../modules/crm/crm.model.js';
+export { Resume } from '../modules/resumes/resume.model.js';

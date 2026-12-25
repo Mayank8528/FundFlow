@@ -13,6 +13,13 @@ import { HiringDashboardPage } from './pages/HiringDashboardPage.jsx';
 import { JobOpportunitiesPage } from './pages/JobOpportunitiesPage.jsx';
 import { JobDetailPage } from './pages/JobDetailPage.jsx';
 import { CandidateProfilePage } from './pages/CandidateProfilePage.jsx';
+import { OutreachDashboardPage } from './pages/OutreachDashboardPage.jsx';
+import { ContactsPage } from './pages/ContactsPage.jsx';
+import { OutreachGeneratorPage } from './pages/OutreachGeneratorPage.jsx';
+import { ApplicationCrmPage } from './pages/ApplicationCrmPage.jsx';
+import { FollowUpCalendarPage } from './pages/FollowUpCalendarPage.jsx';
+import { ResumeManagerPage } from './pages/ResumeManagerPage.jsx';
+import { OutreachAnalyticsPage } from './pages/OutreachAnalyticsPage.jsx';
 import { api, extractApiError } from './services/api.js';
 
 export default function App() {
@@ -58,6 +65,13 @@ export default function App() {
         <Route path="/jobs" element={<JobOpportunitiesPage demoMode={demoMode} refreshKey={refreshKey} />} />
         <Route path="/jobs/:id" element={<JobDetailPage />} />
         <Route path="/profile" element={<CandidateProfilePage />} />
+        <Route path="/outreach" element={<OutreachDashboardPage />} />
+        <Route path="/contacts" element={<ContactsPage />} />
+        <Route path="/outreach-generator" element={<OutreachGeneratorPage />} />
+        <Route path="/crm" element={<ApplicationCrmPage />} />
+        <Route path="/followups" element={<FollowUpCalendarPage />} />
+        <Route path="/resumes" element={<ResumeManagerPage />} />
+        <Route path="/outreach-analytics" element={<OutreachAnalyticsPage />} />
         <Route path="/saved" element={<SavedStartupsPage demoMode={demoMode} refreshKey={refreshKey} />} />
         <Route path="/analytics" element={<AnalyticsPage demoMode={demoMode} refreshKey={refreshKey} />} />
         <Route path="/sources" element={<SourcesPage refreshKey={refreshKey} />} />
