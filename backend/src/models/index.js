@@ -12,3 +12,4 @@ export { Contact } from '../modules/contacts/contact.model.js';
 export { OutreachMessage, FollowUp } from '../modules/outreach/outreach.model.js';
 export { Application, ActivityLog } from '../modules/crm/crm.model.js';
 export { Resume } from '../modules/resumes/resume.model.js';
+export { GmailConnection } from '../modules/gmail/gmail.model.js';

@@ -49,3 +49,30 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #2f3f66;
 }
+
+/* Unobtrusive thin scrollbar for independent sidebar navigation */
+.ff-scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.ff-scrollbar-subtle:hover {
+  scrollbar-color: #263454 transparent;
+}
+
+.ff-scrollbar-subtle::-webkit-scrollbar {
+  width: 5px;
+}
+
+.ff-scrollbar-subtle::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ff-scrollbar-subtle::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+
+.ff-scrollbar-subtle:hover::-webkit-scrollbar-thumb {
+  background: #263454;
+}

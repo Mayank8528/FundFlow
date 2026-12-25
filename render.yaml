@@ -62,3 +62,13 @@ services:
         value: "168"
       - key: COOKIE_SAMESITE
         value: "lax"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_OAUTH_REDIRECT_URI
+        sync: false
+      - key: GMAIL_TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: GMAIL_ENABLE_REPLY_SYNC
+        value: "false"

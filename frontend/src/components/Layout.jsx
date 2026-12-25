@@ -47,8 +47,8 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const sidebarContent = (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-border px-5 py-5">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-5">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 shadow-glow">
             <Radar className="h-5 w-5 text-white" />
@@ -69,7 +69,7 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 px-3 py-4">
+      <nav className="ff-scrollbar-subtle flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain space-y-1 px-3 py-4">
         {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -85,12 +85,12 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
             }
           >
             <Icon className="h-4 w-4 shrink-0" />
-            <span>{label}</span>
+            <span className="truncate">{label}</span>
           </NavLink>
         ))}
       </nav>
 
-      <div className="border-t border-border p-4">
+      <div className="shrink-0 border-t border-border p-4">
         <div className="rounded-lg border border-border bg-surface p-3">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -105,23 +105,25 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
   );
 
   return (
-    <div className="flex min-h-screen bg-canvas text-slate-100">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-surface lg:block">
-        <div className="sticky top-0 h-screen">{sidebarContent}</div>
+    <div className="flex h-screen overflow-hidden bg-canvas text-slate-100">
+      {/* Desktop Sidebar — full viewport height, independent vertical scroll */}
+      <aside className="hidden h-full w-64 shrink-0 overflow-hidden border-r border-border bg-surface lg:flex lg:flex-col">
+        {sidebarContent}
       </aside>
 
       {/* Mobile Drawer */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-black/70" onClick={() => setSidebarOpen(false)} />
-          <aside className="relative w-64 border-r border-border bg-surface">{sidebarContent}</aside>
+          <aside className="relative flex h-full w-64 flex-col overflow-hidden border-r border-border bg-surface">
+            {sidebarContent}
+          </aside>
         </div>
       )}
 
-      {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-canvas/85 px-4 py-3 backdrop-blur-md sm:px-6">
+      {/* Main Content — scrolls independently of sidebar */}
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas/90 px-4 py-3 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -174,7 +176,7 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
         </header>
 
         {demoMode && (
-          <div className="border-b border-amber-500/30 bg-amber-500/10 px-6 py-2 text-xs text-amber-200">
+          <div className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-6 py-2 text-xs text-amber-200">
             <strong>Demo Sandbox Active:</strong> Viewing isolated sample records marked{' '}
             <code className="rounded bg-amber-500/20 px-1">isDemo: true</code>. Production alerts never use demo data.
           </div>
@@ -182,7 +184,7 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
 
         {scanBanner && (
           <div
-            className={`border-b px-6 py-2 text-xs ${
+            className={`shrink-0 border-b px-6 py-2 text-xs ${
               scanBanner.type === 'error'
                 ? 'border-red-500/30 bg-red-500/10 text-red-200'
                 : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
@@ -192,7 +194,9 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+          <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+        </div>
       </div>
     </div>
   );

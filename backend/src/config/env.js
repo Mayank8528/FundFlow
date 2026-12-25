@@ -46,6 +46,16 @@ export const env = {
   resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
   emailFrom: (process.env.EMAIL_FROM || process.env.GMAIL_USER || '').trim(),
 
+  // V3.1 Gmail OAuth 2.0 (for personalized startup outreach from user's Gmail)
+  googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
+  googleClientSecret: (process.env.GOOGLE_CLIENT_SECRET || '').trim(),
+  googleOauthRedirectUri: (
+    process.env.GOOGLE_OAUTH_REDIRECT_URI ||
+    `${process.env.BACKEND_URL || 'http://localhost:5000'}/api/gmail/callback`
+  ).trim(),
+  gmailTokenEncryptionKey: (process.env.GMAIL_TOKEN_ENCRYPTION_KEY || '').trim(),
+  gmailEnableReplySync: toBool(process.env.GMAIL_ENABLE_REPLY_SYNC, false),
+
   schedulerEnabled: toBool(process.env.SCHEDULER_ENABLED, true),
   scanIntervalMinutes: Math.max(1, toInt(process.env.SCAN_INTERVAL_MINUTES, 5)),
   scanOnStartup: toBool(process.env.SCAN_ON_STARTUP, true),
@@ -109,5 +119,7 @@ export function getSafeConfigFlags() {
     authEnabled: hasSecret(env.adminPassword) || hasSecret(env.apiAccessToken),
     sessionLoginEnabled: hasSecret(env.adminPassword),
     apiTokenEnabled: hasSecret(env.apiAccessToken),
+    gmailOauthConfigured: hasSecret(env.googleClientId) && hasSecret(env.googleClientSecret),
+    gmailReplySyncEnabled: env.gmailEnableReplySync,
   };
 }

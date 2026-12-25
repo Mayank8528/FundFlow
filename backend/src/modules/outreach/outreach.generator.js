@@ -13,7 +13,41 @@ const DRAFT_SCHEMA = {
   required: ['subject', 'body'],
 };
 
-function buildFallbackDraft({ startup, contact, job, candidate, channel, messageType }) {
+function buildResumeContext(resume) {
+  if (!resume) return 'Full-stack and backend-oriented projects';
+  const parts = [];
+  if (resume.summary) parts.push(resume.summary);
+  const parsedProjects = Array.isArray(resume.parsedData?.projects)
+    ? resume.parsedData.projects
+        .filter((p) => p?.name)
+        .slice(0, 3)
+        .map((p) => `${p.name}${p.description ? `: ${p.description}` : ''}${p.technologies?.length ? ` [${p.technologies.slice(0, 4).join(', ')}]` : ''}`)
+    : [];
+  if (parsedProjects.length > 0) {
+    parts.push(`Projects: ${parsedProjects.join(' | ')}`);
+  } else if (Array.isArray(resume.projects) && resume.projects.length > 0) {
+    parts.push(`Projects: ${resume.projects.slice(0, 3).join(' | ')}`);
+  }
+  const parsedExp = Array.isArray(resume.parsedData?.experience)
+    ? resume.parsedData.experience
+        .filter((e) => e?.company || e?.role)
+        .slice(0, 2)
+        .map((e) => `${e.role || 'Role'} at ${e.company || 'Company'}${e.duration ? ` (${e.duration})` : ''}`)
+    : [];
+  if (parsedExp.length > 0) {
+    parts.push(`Experience: ${parsedExp.join(' | ')}`);
+  }
+  const achievements = [
+    ...(resume.parsedData?.additional?.hackathons || []),
+    ...(resume.parsedData?.additional?.achievements || []),
+  ].slice(0, 2);
+  if (achievements.length > 0) {
+    parts.push(`Highlights: ${achievements.join(' | ')}`);
+  }
+  return parts.join('\n  ') || 'Full-stack and backend-oriented projects';
+}
+
+function buildFallbackDraft({ startup, contact, job, candidate, resume, channel, messageType }) {
   const firstName = (contact?.name || '').split(/\s+/)[0] || 'there';
   const company = startup?.name || 'your team';
   const stage = startup?.latestFundingStage && startup.latestFundingStage !== 'Undisclosed'
@@ -21,7 +55,7 @@ function buildFallbackDraft({ startup, contact, job, candidate, channel, message
     : '';
   const amount = startup?.latestFundingAmount ? ` (${startup.latestFundingAmount})` : '';
   const roleRef = job?.jobTitle ? `the ${job.jobTitle} opening` : 'backend / software engineering opportunities';
-  const skills = (candidate?.skills || ['Node.js', 'Express.js', 'MongoDB', 'SQL']).slice(0, 4).join(', ');
+  const skills = (resume?.skills?.length ? resume.skills : candidate?.skills || ['Node.js', 'Express.js', 'MongoDB', 'SQL']).slice(0, 4).join(', ');
 
   if (channel === 'linkedin_connection') {
     const body = `Hi ${firstName}, congrats on ${company}'s${stage} round${amount}! I'm a final-year B.Tech CS student focused on ${skills}. Would love to connect and follow your engineering team's work.`.slice(0, 295);
@@ -66,7 +100,7 @@ export async function generateOutreachDraft({
   messageType = 'initial',
   approachTag = 'funding_first_mover',
 }) {
-  const fallback = buildFallbackDraft({ startup, contact, job, candidate, channel, messageType });
+  const fallback = buildFallbackDraft({ startup, contact, job, candidate, resume, channel, messageType });
 
   if (!hasSecret(env.geminiApiKey)) {
     return fallback;
@@ -97,8 +131,8 @@ Context:
 - Job Key Skills: ${job?.requiredSkills?.join(', ') || 'not specified'}
 - Candidate Name: ${candidate?.name || 'Mayank Srivastava'}
 - Candidate Education: ${candidate?.education || 'Final-year B.Tech Computer Science student'}
-- Candidate Skills: ${(candidate?.skills || []).join(', ')}
-- Candidate Projects/Resume Context: ${resume?.summary || 'Full-stack and backend-oriented projects'}
+- Candidate Skills: ${(resume?.skills?.length ? resume.skills : candidate?.skills || []).join(', ')}
+- Candidate Projects/Resume Context: ${buildResumeContext(resume)}
 
 Return JSON with "subject" and "body".`;
 

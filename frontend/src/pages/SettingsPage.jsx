@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   ExternalLink,
   FlaskConical,
+  Link2,
   Mail,
+  RefreshCw,
   Save,
   ShieldCheck,
   Sparkles,
   Trash2,
+  Unlink,
 } from 'lucide-react';
 import { api, extractApiError } from '../services/api.js';
 import { IntegrationBadge } from '../components/IntegrationBadge.jsx';
@@ -15,6 +19,7 @@ import { LoadingState } from '../components/StateViews.jsx';
 import { formatDateTime } from '../utils/formatters.js';
 
 export function SettingsPage({ refreshKey, onDemoChanged }) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [payload, setPayload] = useState(null);
   const [form, setForm] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -23,14 +28,20 @@ export function SettingsPage({ refreshKey, onDemoChanged }) {
   const [testEmailAddr, setTestEmailAddr] = useState('');
   const [testingEmail, setTestingEmail] = useState(false);
   const [testingGemini, setTestingGemini] = useState(false);
+  const [gmailStatus, setGmailStatus] = useState(null);
+  const [gmailBusy, setGmailBusy] = useState(false);
 
   async function load() {
     setLoading(true);
     try {
-      const res = await api.get('/settings');
+      const [res, gRes] = await Promise.all([
+        api.get('/settings'),
+        api.get('/gmail/status').catch(() => ({ data: null })),
+      ]);
       setPayload(res.data);
       setForm(res.data.settings);
       setTestEmailAddr(res.data.settings?.notifications?.recipientEmail || '');
+      if (gRes.data) setGmailStatus(gRes.data);
     } catch (err) {
       setStatusMsg({ type: 'error', text: extractApiError(err) });
     } finally {
@@ -41,6 +52,67 @@ export function SettingsPage({ refreshKey, onDemoChanged }) {
   useEffect(() => {
     load();
   }, [refreshKey]);
+
+  useEffect(() => {
+    const gmailEvent = searchParams.get('gmail');
+    if (!gmailEvent) return;
+    if (gmailEvent === 'connected') {
+      setStatusMsg({ type: 'success', text: 'Gmail account connected via OAuth 2.0 for personalized outreach.' });
+    } else if (gmailEvent === 'error') {
+      const reason = searchParams.get('reason') || 'OAuth authorization failed';
+      setStatusMsg({ type: 'error', text: `Gmail OAuth error: ${reason}` });
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('gmail');
+    next.delete('reason');
+    setSearchParams(next, { replace: true });
+    load();
+  }, [searchParams, setSearchParams]);
+
+  async function handleConnectGmail() {
+    setGmailBusy(true);
+    setStatusMsg(null);
+    try {
+      const res = await api.get('/gmail/auth-url');
+      if (res.data?.authUrl) {
+        window.location.assign(res.data.authUrl);
+      }
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: extractApiError(err, 'Unable to start Gmail OAuth') });
+      setGmailBusy(false);
+    }
+  }
+
+  async function handleDisconnectGmail() {
+    setGmailBusy(true);
+    setStatusMsg(null);
+    try {
+      await api.post('/gmail/disconnect');
+      setStatusMsg({ type: 'success', text: 'Gmail account disconnected and encrypted tokens cleared.' });
+      await load();
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: extractApiError(err) });
+    } finally {
+      setGmailBusy(false);
+    }
+  }
+
+  async function handleSyncReplies() {
+    setGmailBusy(true);
+    setStatusMsg(null);
+    try {
+      const res = await api.post('/gmail/sync-replies');
+      setStatusMsg({
+        type: 'success',
+        text: `Thread reply sync complete: checked ${res.data.checked} thread(s), detected ${res.data.repliesFound} reply(ies).`,
+      });
+      await load();
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: extractApiError(err) });
+    } finally {
+      setGmailBusy(false);
+    }
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -220,7 +292,7 @@ export function SettingsPage({ refreshKey, onDemoChanged }) {
         <div className="rounded-lg border border-border bg-surface p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-300">
             <Mail className="h-4 w-4 text-emerald-400" />
-            <span>Send a test funding alert email via Gmail SMTP</span>
+            <span>Send a test funding alert email via configured alert provider (Brevo / SMTP)</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -238,6 +310,120 @@ export function SettingsPage({ refreshKey, onDemoChanged }) {
             >
               {testingEmail ? 'Sending...' : 'Send Test Email'}
             </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Gmail OAuth 2.0 Outreach Integration */}
+      <section className="ff-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Mail className="h-5 w-5 text-sky-400" />
+            <div>
+              <h2 className="text-base font-semibold text-white">Gmail OAuth Outreach (HTTPS API)</h2>
+              <p className="text-xs text-slate-400">
+                Connect your Gmail account to send explicitly approved outreach emails with optional resume attachments. Tokens are AES-256-GCM encrypted on the backend and never exposed to the browser.
+              </p>
+            </div>
+          </div>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+              gmailStatus?.status === 'connected'
+                ? 'bg-emerald-500/15 text-emerald-300'
+                : gmailStatus?.status === 'revoked'
+                ? 'bg-red-500/15 text-red-300'
+                : gmailStatus?.oauthConfigured
+                ? 'bg-amber-500/15 text-amber-300'
+                : 'bg-slate-500/15 text-slate-400'
+            }`}
+          >
+            {gmailStatus?.status === 'connected'
+              ? 'Connected'
+              : gmailStatus?.status === 'revoked'
+              ? 'Reconnect Required'
+              : gmailStatus?.oauthConfigured
+              ? 'Ready to Connect'
+              : 'Not Configured'}
+          </span>
+        </div>
+
+        <div className="rounded-lg border border-border bg-surface p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 text-xs">
+            {gmailStatus?.status === 'connected' ? (
+              <>
+                <div className="text-slate-200">
+                  Connected account: <span className="font-semibold text-white">{gmailStatus.connectedEmail}</span>
+                </div>
+                <div className="text-slate-400">
+                  Scopes:{' '}
+                  {(gmailStatus.scopes || []).map((s) => (
+                    <code key={s} className="mr-1 rounded bg-elevated px-1.5 py-0.5 text-[10px] text-slate-300">
+                      {s.replace('https://www.googleapis.com/auth/', '')}
+                    </code>
+                  ))}
+                </div>
+                {gmailStatus.connectedAt && (
+                  <div className="text-[11px] text-slate-500">
+                    Connected: {formatDateTime(gmailStatus.connectedAt)}
+                    {gmailStatus.lastReplySyncAt && ` • Last reply sync: ${formatDateTime(gmailStatus.lastReplySyncAt)}`}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="space-y-1 text-slate-400">
+                <div>
+                  Env vars:{' '}
+                  {['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_OAUTH_REDIRECT_URI', 'GMAIL_TOKEN_ENCRYPTION_KEY'].map((v) => (
+                    <code key={v} className="mr-1 rounded bg-elevated px-1.5 py-0.5 text-[10px] text-slate-300">
+                      {v}
+                    </code>
+                  ))}
+                </div>
+                <div>
+                  Default minimum scope: <code className="text-indigo-300">gmail.send</code> (set{' '}
+                  <code className="text-slate-300">GMAIL_ENABLE_REPLY_SYNC=true</code> only if you want thread-scoped reply sync).
+                </div>
+                {gmailStatus?.lastError && (
+                  <div className="text-amber-300">{gmailStatus.lastError}</div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {gmailStatus?.status === 'connected' ? (
+              <>
+                {gmailStatus?.hasReplySyncScope && (
+                  <button
+                    type="button"
+                    onClick={handleSyncReplies}
+                    disabled={gmailBusy}
+                    className="ff-btn-secondary !py-1.5 !px-3 !text-xs"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${gmailBusy ? 'animate-spin' : ''}`} />
+                    Sync Replies
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleDisconnectGmail}
+                  disabled={gmailBusy}
+                  className="ff-btn-secondary !py-1.5 !px-3 !text-xs text-red-300 hover:text-red-200"
+                >
+                  <Unlink className="h-3.5 w-3.5" /> Disconnect
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleConnectGmail}
+                disabled={gmailBusy || !gmailStatus?.oauthConfigured}
+                className="ff-btn-primary !py-1.5 !px-3 !text-xs disabled:opacity-50"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                {gmailBusy ? 'Redirecting...' : 'Connect Gmail'}
+              </button>
+            )}
           </div>
         </div>
       </section>

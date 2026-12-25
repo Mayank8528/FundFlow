@@ -19,6 +19,7 @@ export async function handleListOutreach(req, res, next) {
       .populate('startupId', 'name latestFundingStage latestFundingAmount')
       .populate('contactId', 'name designation roleType linkedInUrl publicEmail status')
       .populate('jobId', 'jobTitle jobType')
+      .populate('resumeId', 'name versionTag fileMeta.originalName parseStatus')
       .sort({ createdAt: -1 })
       .limit(100);
     res.json({ ok: true, items });
@@ -59,6 +60,8 @@ export async function handleSendOutreach(req, res, next) {
   try {
     const message = await sendApprovedEmailOutreach(req.params.id, {
       scheduleFollowUps: req.body?.scheduleFollowUps !== false,
+      attachResume: req.body?.attachResume === true,
+      resumeId: req.body?.resumeId || null,
     });
     res.json({ ok: true, message });
   } catch (error) {

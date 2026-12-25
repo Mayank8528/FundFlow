@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, Linkedin, Mail, Plus, RefreshCw, Trash2, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ExternalLink, Linkedin, Mail, Plus, RefreshCw, Sparkles, Trash2, Users } from 'lucide-react';
 import { api, extractApiError } from '../services/api.js';
 import { EmptyState, LoadingState } from '../components/StateViews.jsx';
 import { safeExternalUrl } from '../utils/formatters.js';
@@ -211,9 +212,18 @@ export function ContactsPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button type="button" onClick={() => handleDelete(c._id)} className="text-slate-500 hover:text-red-400">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="inline-flex items-center gap-2">
+                      <Link
+                        to={`/outreach-generator?contactId=${c._id}`}
+                        className="inline-flex items-center gap-1 rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-1 text-[11px] text-indigo-300 hover:bg-indigo-500/20"
+                        title="Generate personalized email"
+                      >
+                        <Sparkles className="h-3 w-3" /> Generate Email
+                      </Link>
+                      <button type="button" onClick={() => handleDelete(c._id)} className="text-slate-500 hover:text-red-400">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

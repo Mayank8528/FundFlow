@@ -20,6 +20,11 @@ const outreachMessageSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    resumeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Resume',
+      default: null,
+    },
     channel: {
       type: String,
       enum: ['linkedin_connection', 'linkedin_followup', 'email', 'email_followup'],
@@ -61,6 +66,25 @@ const outreachMessageSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    gmailMessageId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    gmailThreadId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    deliveryProvider: {
+      type: String,
+      enum: ['gmail_api', 'smtp_brevo', 'manual', null],
+      default: null,
+    },
+    sendAttempts: {
+      type: Number,
+      default: 0,
+    },
     repliedAt: {
       type: Date,
       default: null,
@@ -98,6 +122,11 @@ const followUpSchema = new mongoose.Schema(
       ref: 'Contact',
       required: true,
       index: true,
+    },
+    resumeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Resume',
+      default: null,
     },
     applicationId: {
       type: mongoose.Schema.Types.ObjectId,

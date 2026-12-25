@@ -12,6 +12,7 @@ import contactRoutes from '../modules/contacts/contact.routes.js';
 import { followUpRouter, outreachRouter } from '../modules/outreach/outreach.routes.js';
 import { applicationsRouter, crmRouter } from '../modules/crm/crm.routes.js';
 import resumeRoutes from '../modules/resumes/resume.routes.js';
+import gmailRoutes from '../modules/gmail/gmail.routes.js';
 import {
   hiringRouter,
   jobsRouter,
@@ -45,5 +46,7 @@ router.use('/followups', optionalApiAuth, followUpRouter);
 router.use('/applications', optionalApiAuth, applicationsRouter);
 router.use('/crm', optionalApiAuth, crmRouter);
 router.use('/resumes', optionalApiAuth, resumeRoutes);
+// Gmail OAuth handles optionalApiAuth per-route so Google's redirect /callback stays public (state-validated)
+router.use('/gmail', gmailRoutes);
 
 export default router;
