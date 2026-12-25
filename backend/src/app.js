@@ -25,9 +25,12 @@ app.use(
       if (!origin || allowedOrigins.includes(origin) || !env.isProduction) {
         return callback(null, true);
       }
-      return callback(new Error('CORS origin not allowed'));
+      const corsErr = new Error('CORS origin not allowed');
+      corsErr.statusCode = 403;
+      return callback(corsErr);
     },
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-csrf-token', 'x-fundflow-token'],
   })
 );
 
@@ -38,7 +41,7 @@ app.get('/', (_req, res) => {
   res.json({
     ok: true,
     name: 'FundFlow — Startup Funding Radar',
-    version: '1.0.0',
+    version: '3.0.0',
     docs: '/api/ping',
   });
 });

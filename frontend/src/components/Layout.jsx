@@ -10,6 +10,7 @@ import {
   FileText,
   Kanban,
   LayoutDashboard,
+  LogOut,
   Menu,
   Play,
   Radar,
@@ -42,7 +43,7 @@ const NAV_ITEMS = [
   { to: '/settings', label: 'Settings & Integrations', icon: Settings },
 ];
 
-export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanning, scanBanner }) {
+export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanning, scanBanner, showLogout = false, onLogout }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const sidebarContent = (
@@ -158,6 +159,17 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
               <Play className={`h-3.5 w-3.5 ${scanning ? 'animate-spin' : ''}`} />
               {scanning ? 'Scanning...' : 'Run Scan Now'}
             </button>
+
+            {showLogout && onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="ff-btn-secondary !py-1.5 !px-2.5 !text-xs"
+                title="Sign out"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </header>
 

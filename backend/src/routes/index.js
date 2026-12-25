@@ -6,6 +6,7 @@ import sourceRoutes from './sourceRoutes.js';
 import settingsRoutes from './settingsRoutes.js';
 import scanRoutes from './scanRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
+import authRoutes from './authRoutes.js';
 import candidateRoutes from '../modules/candidate/candidate.routes.js';
 import contactRoutes from '../modules/contacts/contact.routes.js';
 import { followUpRouter, outreachRouter } from '../modules/outreach/outreach.routes.js';
@@ -16,29 +17,33 @@ import {
   jobsRouter,
   startupHiringRouter,
 } from '../modules/hiring/hiring.routes.js';
+import { optionalApiAuth } from '../middleware/authGuard.js';
 
 const router = Router();
 
+// Public health check and auth session endpoints
 router.get('/ping', (_req, res) => {
   res.json({ ok: true, service: 'FundFlow API', version: '3.0.0', ts: new Date().toISOString() });
 });
+router.use('/auth', authRoutes);
 
-router.use('/dashboard', dashboardRoutes);
-router.use('/funding', fundingRoutes);
-router.use('/startups', startupRoutes);
-router.use('/startups', startupHiringRouter);
-router.use('/sources', sourceRoutes);
-router.use('/settings', settingsRoutes);
-router.use('/scans', scanRoutes);
-router.use('/notifications', notificationRoutes);
-router.use('/jobs', jobsRouter);
-router.use('/hiring', hiringRouter);
-router.use('/candidate', candidateRoutes);
-router.use('/contacts', contactRoutes);
-router.use('/outreach', outreachRouter);
-router.use('/followups', followUpRouter);
-router.use('/applications', applicationsRouter);
-router.use('/crm', crmRouter);
-router.use('/resumes', resumeRoutes);
+// All sensitive read/write APIs protected when ADMIN_PASSWORD or API_ACCESS_TOKEN is configured
+router.use('/dashboard', optionalApiAuth, dashboardRoutes);
+router.use('/funding', optionalApiAuth, fundingRoutes);
+router.use('/startups', optionalApiAuth, startupRoutes);
+router.use('/startups', optionalApiAuth, startupHiringRouter);
+router.use('/sources', optionalApiAuth, sourceRoutes);
+router.use('/settings', optionalApiAuth, settingsRoutes);
+router.use('/scans', optionalApiAuth, scanRoutes);
+router.use('/notifications', optionalApiAuth, notificationRoutes);
+router.use('/jobs', optionalApiAuth, jobsRouter);
+router.use('/hiring', optionalApiAuth, hiringRouter);
+router.use('/candidate', optionalApiAuth, candidateRoutes);
+router.use('/contacts', optionalApiAuth, contactRoutes);
+router.use('/outreach', optionalApiAuth, outreachRouter);
+router.use('/followups', optionalApiAuth, followUpRouter);
+router.use('/applications', optionalApiAuth, applicationsRouter);
+router.use('/crm', optionalApiAuth, crmRouter);
+router.use('/resumes', optionalApiAuth, resumeRoutes);
 
 export default router;

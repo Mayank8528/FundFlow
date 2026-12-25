@@ -61,6 +61,14 @@ export const env = {
 
   // Optional API protection token for write/private endpoints in public deployments
   apiAccessToken: (process.env.API_ACCESS_TOKEN || '').trim(),
+
+  // Single-user browser session auth (backend-only — NEVER expose in VITE_*)
+  adminPassword: (process.env.ADMIN_PASSWORD || '').trim(),
+  sessionSecret: (process.env.SESSION_SECRET || '').trim(),
+  sessionTtlHours: Math.max(1, toInt(process.env.SESSION_TTL_HOURS, 168)),
+  cookieSameSite: ['lax', 'strict', 'none'].includes(String(process.env.COOKIE_SAMESITE || 'lax').toLowerCase())
+    ? String(process.env.COOKIE_SAMESITE || 'lax').toLowerCase()
+    : 'lax',
 };
 
 export function hasSecret(value) {
@@ -85,5 +93,8 @@ export function getSafeConfigFlags() {
     hiringScanIntervalMinutes: env.hiringScanIntervalMinutes,
     minJobMatchScore: env.minJobMatchScore,
     demoModeAllowed: env.demoModeAllowed,
+    authEnabled: hasSecret(env.adminPassword) || hasSecret(env.apiAccessToken),
+    sessionLoginEnabled: hasSecret(env.adminPassword),
+    apiTokenEnabled: hasSecret(env.apiAccessToken),
   };
 }

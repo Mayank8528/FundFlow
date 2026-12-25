@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout.jsx';
+import { AuthGate } from './components/AuthGate.jsx';
 import { OverviewPage } from './pages/OverviewPage.jsx';
 import { FundingFeedPage } from './pages/FundingFeedPage.jsx';
 import { StartupDetailPage } from './pages/StartupDetailPage.jsx';
@@ -50,13 +51,17 @@ export default function App() {
   }
 
   return (
-    <Layout
-      demoMode={demoMode}
-      onToggleDemoMode={() => setDemoMode((v) => !v)}
-      onRunScan={handleRunScan}
-      scanning={scanning}
-      scanBanner={scanBanner}
-    >
+    <AuthGate>
+      {({ authRequired, onLogout }) => (
+        <Layout
+          demoMode={demoMode}
+          onToggleDemoMode={() => setDemoMode((v) => !v)}
+          onRunScan={handleRunScan}
+          scanning={scanning}
+          scanBanner={scanBanner}
+          showLogout={authRequired}
+          onLogout={onLogout}
+        >
       <Routes>
         <Route path="/" element={<OverviewPage demoMode={demoMode} refreshKey={refreshKey} />} />
         <Route path="/feed" element={<FundingFeedPage demoMode={demoMode} refreshKey={refreshKey} />} />
@@ -95,6 +100,8 @@ export default function App() {
           }
         />
       </Routes>
-    </Layout>
+        </Layout>
+      )}
+    </AuthGate>
   );
 }
