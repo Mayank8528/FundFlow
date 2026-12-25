@@ -16,6 +16,7 @@ import {
 import { api, extractApiError } from '../services/api.js';
 import { LoadingState } from '../components/StateViews.jsx';
 import { ScoreBreakdown } from '../components/ScoreBreakdown.jsx';
+import { StartupHiringSection } from '../components/StartupHiringSection.jsx';
 import { formatDate, formatDateTime, safeExternalUrl } from '../utils/formatters.js';
 
 export function StartupDetailPage() {
@@ -174,6 +175,7 @@ export function StartupDetailPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
+          <StartupHiringSection startupId={event.startup?._id || event.startup} />
           {/* Founders & Investors */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="ff-card p-5">

@@ -109,6 +109,89 @@ const startupSchema = new mongoose.Schema(
       default: false,
       index: true,
     },
+    // --- V2 Hiring Intelligence (additive, backward-compatible) ---
+    careersUrl: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    websiteSource: {
+      type: String,
+      enum: ['manual', 'article', 'discovered', 'unknown'],
+      default: 'unknown',
+    },
+    careersUrlSource: {
+      type: String,
+      enum: ['manual', 'ats_probe', 'article', 'discovered', 'unknown'],
+      default: 'unknown',
+    },
+    careersVerificationStatus: {
+      type: String,
+      enum: ['verified', 'unverified', 'needs_review', 'failed', 'manual'],
+      default: 'needs_review',
+    },
+    careersAtsProvider: {
+      type: String,
+      enum: ['greenhouse', 'lever', 'ashby', 'custom', 'none'],
+      default: 'none',
+    },
+    careersDiscoveryNote: {
+      type: String,
+      default: null,
+    },
+    lastCareersDiscoveryAt: {
+      type: Date,
+      default: null,
+    },
+    hiringStatus: {
+      type: String,
+      enum: [
+        'Actively Hiring',
+        'Hiring Signal Found',
+        'No Current Opening Found',
+        'Hiring Status Unknown',
+      ],
+      default: 'Hiring Status Unknown',
+      index: true,
+    },
+    lastHiringScanAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    lastSuccessfulHiringScanAt: {
+      type: Date,
+      default: null,
+    },
+    lastHiringScanStatus: {
+      type: String,
+      enum: ['success', 'partial', 'failed', 'never'],
+      default: 'never',
+    },
+    lastHiringActivityAt: {
+      type: Date,
+      default: null,
+    },
+    openingsCount: {
+      type: Number,
+      default: 0,
+    },
+    hiringTimeline: {
+      type: [
+        {
+          eventType: {
+            type: String,
+            enum: ['job_discovered', 'job_verified', 'job_updated', 'job_expired', 'signal_found', 'scan_completed'],
+            required: true,
+          },
+          summary: { type: String, required: true },
+          jobId: { type: mongoose.Schema.Types.ObjectId, ref: 'Job', default: null },
+          sourceUrl: { type: String, default: null },
+          occurredAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,

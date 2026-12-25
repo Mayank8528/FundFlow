@@ -5,6 +5,7 @@ import { getIntegrationsOverview } from '../services/integrationStatus.js';
 import { testGeminiConnection } from '../services/aiExtractor.js';
 import { sendTestNotification } from '../services/emailService.js';
 import { rescheduleScheduler, getSchedulerStatus } from '../jobs/scheduler.js';
+import { rescheduleHiringScheduler, getHiringSchedulerStatus } from '../modules/hiring/hiring.scheduler.js';
 import { loadDemoRecords, clearDemoRecords } from '../services/demoModeService.js';
 import {
   DEFAULT_CANDIDATE_PROFILE,
@@ -82,7 +83,7 @@ export async function updateSettings(req, res, next) {
       settings = await UserSettings.create({ key: 'default' });
     }
 
-    const { notifications, filters, scoringWeights, candidateProfile, scheduler } = req.body || {};
+    const { notifications, filters, scoringWeights, candidateProfile, scheduler, hiringNotifications, hiringScheduler } = req.body || {};
 
     if (notifications && typeof notifications === 'object') {
       settings.notifications = { ...settings.notifications.toObject(), ...notifications };
@@ -102,9 +103,21 @@ export async function updateSettings(req, res, next) {
       settings.scheduler = { enabled: nextEnabled, intervalMinutes: nextInterval };
       rescheduleScheduler(nextInterval, nextEnabled);
     }
+    if (hiringNotifications && typeof hiringNotifications === 'object') {
+      settings.hiringNotifications = {
+        ...(settings.hiringNotifications?.toObject?.() || {}),
+        ...hiringNotifications,
+      };
+    }
+    if (hiringScheduler && typeof hiringScheduler === 'object') {
+      const nextEnabled = typeof hiringScheduler.enabled === 'boolean' ? hiringScheduler.enabled : settings.hiringScheduler?.enabled ?? true;
+      const nextInterval = Math.max(5, Math.min(1440, Number(hiringScheduler.intervalMinutes) || settings.hiringScheduler?.intervalMinutes || 30));
+      settings.hiringScheduler = { enabled: nextEnabled, intervalMinutes: nextInterval };
+      rescheduleHiringScheduler(nextInterval, nextEnabled);
+    }
 
     await settings.save();
-    res.json({ ok: true, settings, scheduler: getSchedulerStatus() });
+    res.json({ ok: true, settings, scheduler: getSchedulerStatus(), hiringScheduler: getHiringSchedulerStatus() });
   } catch (error) {
     next(error);
   }

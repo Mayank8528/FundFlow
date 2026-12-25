@@ -7,6 +7,7 @@ import { formatDateTime, formatRelativeTime } from '../utils/formatters.js';
 
 export function SystemHealthPage({ refreshKey, onRunScan, scanning }) {
   const [data, setData] = useState(null);
+  const [hiringHealth, setHiringHealth] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -14,8 +15,12 @@ export function SystemHealthPage({ refreshKey, onRunScan, scanning }) {
     setLoading(true);
     setError('');
     try {
-      const res = await api.get('/dashboard/health');
+      const [res, hiringRes] = await Promise.all([
+        api.get('/dashboard/health'),
+        api.get('/hiring/health').catch(() => ({ data: null })),
+      ]);
       setData(res.data);
+      setHiringHealth(hiringRes.data);
     } catch (err) {
       setError(extractApiError(err));
     } finally {
@@ -123,6 +128,37 @@ export function SystemHealthPage({ refreshKey, onRunScan, scanning }) {
           </div>
         </div>
       </div>
+
+      {/* V2 Hiring Intelligence Health */}
+      {hiringHealth && (
+        <div className="ff-card p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-white">Hiring Intelligence Monitor (V2)</h3>
+              <p className="text-xs text-slate-400">
+                Scheduler: {hiringHealth.scheduler?.active ? `Active (every ${hiringHealth.scheduler.intervalMinutes} min)` : 'Paused'} • Last success: {formatRelativeTime(hiringHealth.lastSuccessfulHiringScan)}
+              </p>
+            </div>
+            <span className="text-xs text-slate-400">
+              Job Emails: <strong className="text-emerald-400">{hiringHealth.notifications?.sent ?? 0} sent</strong> / {hiringHealth.notifications?.failed ?? 0} failed
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+            {[
+              ['Sources Monitored', hiringHealth.totals?.sourcesAttempted ?? 0, 'text-white'],
+              ['Failed Sources', hiringHealth.totals?.sourcesFailed ?? 0, 'text-red-400'],
+              ['Jobs Discovered', hiringHealth.totals?.jobsDiscovered ?? 0, 'text-emerald-400'],
+              ['Duplicates Ignored', hiringHealth.totals?.duplicatesIgnored ?? 0, 'text-sky-400'],
+              ['Gemini Failures', hiringHealth.totals?.geminiFailures ?? 0, 'text-amber-400'],
+            ].map(([label, val, cls]) => (
+              <div key={label} className="rounded-lg border border-border bg-surface p-3">
+                <div className={`text-lg font-bold tabular-nums ${cls}`}>{val}</div>
+                <div className="mt-0.5 text-[11px] text-slate-500">{label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Scan Execution Log */}
       <div className="ff-card p-5">

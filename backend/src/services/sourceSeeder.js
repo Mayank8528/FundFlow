@@ -1,10 +1,12 @@
-import { Source, UserSettings } from '../models/index.js';
+import { Source, Startup, UserSettings } from '../models/index.js';
 import { DEFAULT_SOURCES } from '../sources/defaultSources.js';
 import { env, hasSecret } from '../config/env.js';
+import { getOrCreateCandidateProfile } from '../modules/candidate/candidate.service.js';
 import { logger } from '../utils/logger.js';
 
 /**
- * Idempotently seeds default sources and user settings into MongoDB.
+ * Idempotently seeds default sources, user settings, V2 candidate profile,
+ * and backfills safe default hiring status on existing V1 Startup records.
  */
 export async function seedDefaults() {
   let settings = await UserSettings.findOne({ key: 'default' });
@@ -18,8 +20,30 @@ export async function seedDefaults() {
         enabled: env.schedulerEnabled,
         intervalMinutes: env.scanIntervalMinutes,
       },
+      hiringScheduler: {
+        enabled: env.hiringScanEnabled,
+        intervalMinutes: env.hiringScanIntervalMinutes,
+      },
     });
     logger.info('Seeded default FundFlow user settings');
+  }
+
+  // Ensure V2 CandidateProfile exists (idempotent)
+  await getOrCreateCandidateProfile();
+
+  // Backward-compatible backfill for V1 startups missing V2 hiring fields
+  const backfillRes = await Startup.updateMany(
+    { hiringStatus: { $exists: false } },
+    {
+      $set: {
+        hiringStatus: 'Hiring Status Unknown',
+        openingsCount: 0,
+        lastHiringScanStatus: 'never',
+      },
+    }
+  );
+  if (backfillRes.modifiedCount > 0) {
+    logger.info('Backfilled V2 hiring defaults on existing V1 startups', { count: backfillRes.modifiedCount });
   }
 
   let createdCount = 0;

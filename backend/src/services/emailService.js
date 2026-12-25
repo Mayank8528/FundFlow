@@ -41,7 +41,7 @@ export function resolveRecipient(settings) {
   return fromSettings || env.notificationEmail || env.gmailUser || '';
 }
 
-async function deliverEmail({ to, subject, html, text }) {
+export async function deliverEmail({ to, subject, html, text }) {
   const transporter = getTransporter();
   if (!transporter) {
     throw new Error('Gmail SMTP is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in backend/.env.');

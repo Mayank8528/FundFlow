@@ -51,6 +51,8 @@ export function SettingsPage({ refreshKey, onDemoChanged }) {
         scoringWeights: form.scoringWeights,
         candidateProfile: form.candidateProfile,
         scheduler: form.scheduler,
+        hiringNotifications: form.hiringNotifications,
+        hiringScheduler: form.hiringScheduler,
       });
       setForm(res.data.settings);
       setStatusMsg({ type: 'success', text: 'FundFlow settings saved successfully.' });
@@ -421,6 +423,99 @@ export function SettingsPage({ refreshKey, onDemoChanged }) {
       </div>
 
       {/* Isolated Demo Mode Controls */}
+      <section className="ff-card p-5 space-y-4">
+        <h2 className="text-base font-semibold text-white">V2 Hiring Alert &amp; Scheduler Preferences</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 text-sm">
+          {[
+            ['enabled', 'Enable Hiring Alerts'],
+            ['immediateAlerts', 'Immediate Job Alerts'],
+            ['dailyDigest', 'Daily Jobs Digest'],
+            ['alertOnVerified', 'Alert on New Verified Jobs'],
+            ['alertOnSavedStartup', 'Alert on Saved Startup Jobs'],
+            ['alertOnExpired', 'Alert When Listing Expires'],
+            ['includeUnverifiedSignals', 'Include Unverified Signals'],
+          ].map(([field, label]) => (
+            <label key={field} className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-surface px-3.5 py-2.5">
+              <input
+                type="checkbox"
+                checked={Boolean(form.hiringNotifications?.[field])}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    hiringNotifications: { ...(f.hiringNotifications || {}), [field]: e.target.checked },
+                  }))
+                }
+                className="rounded border-border bg-card text-accent focus:ring-accent"
+              />
+              <span className="text-xs text-slate-200">{label}</span>
+            </label>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-1">
+          <div>
+            <label className="text-xs text-slate-400">Min Job Match Score (0–100)</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={form.hiringNotifications?.minMatchScore ?? 65}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  hiringNotifications: { ...(f.hiringNotifications || {}), minMatchScore: Number(e.target.value) },
+                }))
+              }
+              className="ff-input mt-1 w-full"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-slate-400">Location Preference (optional)</label>
+            <input
+              type="text"
+              placeholder="e.g. Bengaluru or India"
+              value={form.hiringNotifications?.locationPreference || ''}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  hiringNotifications: { ...(f.hiringNotifications || {}), locationPreference: e.target.value },
+                }))
+              }
+              className="ff-input mt-1 w-full"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-slate-400">Hiring Scan Interval (minutes)</label>
+            <div className="mt-1 flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={Boolean(form.hiringScheduler?.enabled ?? true)}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    hiringScheduler: { ...(f.hiringScheduler || {}), enabled: e.target.checked },
+                  }))
+                }
+                className="rounded border-border bg-card text-accent"
+              />
+              <input
+                type="number"
+                min="5"
+                max="1440"
+                value={form.hiringScheduler?.intervalMinutes ?? 30}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    hiringScheduler: { ...(f.hiringScheduler || {}), intervalMinutes: Number(e.target.value) },
+                  }))
+                }
+                className="ff-input w-full"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="ff-card p-5 flex flex-wrap items-center justify-between gap-4 border-amber-500/20">
         <div>
           <div className="flex items-center gap-2 text-sm font-semibold text-amber-300">

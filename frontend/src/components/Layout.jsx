@@ -4,12 +4,14 @@ import {
   Activity,
   BarChart3,
   Bookmark,
+  Briefcase,
   Database,
   LayoutDashboard,
   Menu,
   Play,
   Radar,
   Settings,
+  UserCheck,
   X,
   Zap,
 } from 'lucide-react';
@@ -17,6 +19,9 @@ import {
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/feed', label: 'Funding Feed', icon: Zap },
+  { to: '/hiring', label: 'Hiring Dashboard', icon: Briefcase },
+  { to: '/jobs', label: 'Job Opportunities', icon: Radar },
+  { to: '/profile', label: 'Candidate Profile', icon: UserCheck },
   { to: '/saved', label: 'Saved Startups', icon: Bookmark },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/sources', label: 'Sources', icon: Database },
@@ -37,7 +42,7 @@ export function Layout({ children, demoMode, onToggleDemoMode, onRunScan, scanni
           <div>
             <div className="text-base font-bold tracking-tight text-white">FundFlow</div>
             <div className="text-[10px] font-medium uppercase tracking-widest text-indigo-400">
-              Funding Radar V1
+              Funding &amp; Hiring V2
             </div>
           </div>
         </div>

@@ -40,3 +40,11 @@ services:
         value: "true"
       - key: DEMO_MODE_ALLOWED
         value: "false"
+      - key: HIRING_SCAN_ENABLED
+        value: "true"
+      - key: HIRING_SCAN_INTERVAL_MINUTES
+        value: "30"
+      - key: MIN_JOB_MATCH_SCORE
+        value: "65"
+      - key: API_ACCESS_TOKEN
+        sync: false

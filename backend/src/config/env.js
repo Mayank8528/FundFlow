@@ -50,6 +50,17 @@ export const env = {
 
   demoModeAllowed: toBool(process.env.DEMO_MODE_ALLOWED, true),
   trustProxy: toBool(process.env.TRUST_PROXY, true),
+
+  // V2 Hiring Intelligence
+  hiringScanEnabled: toBool(process.env.HIRING_SCAN_ENABLED, true),
+  hiringScanIntervalMinutes: Math.max(5, toInt(process.env.HIRING_SCAN_INTERVAL_MINUTES, 30)),
+  minJobMatchScore: Math.min(100, Math.max(0, Number.parseInt(process.env.MIN_JOB_MATCH_SCORE ?? '65', 10) || 65)),
+  hiringScanConcurrency: Math.min(5, Math.max(1, toInt(process.env.HIRING_SCAN_CONCURRENCY, 2))),
+  hiringCompanyCooldownMinutes: Math.max(5, toInt(process.env.HIRING_COMPANY_COOLDOWN_MINUTES, 60)),
+  maxAiJobsPerScan: toInt(process.env.MAX_AI_JOBS_PER_SCAN, 15),
+
+  // Optional API protection token for write/private endpoints in public deployments
+  apiAccessToken: (process.env.API_ACCESS_TOKEN || '').trim(),
 };
 
 export function hasSecret(value) {
@@ -70,6 +81,9 @@ export function getSafeConfigFlags() {
     notificationRecipientConfigured: hasSecret(env.notificationEmail),
     schedulerEnabled: env.schedulerEnabled,
     scanIntervalMinutes: env.scanIntervalMinutes,
+    hiringScanEnabled: env.hiringScanEnabled,
+    hiringScanIntervalMinutes: env.hiringScanIntervalMinutes,
+    minJobMatchScore: env.minJobMatchScore,
     demoModeAllowed: env.demoModeAllowed,
   };
 }

@@ -3,6 +3,10 @@ import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { seedDefaults } from './services/sourceSeeder.js';
 import { startScheduler, stopScheduler } from './jobs/scheduler.js';
+import {
+  startHiringScheduler,
+  stopHiringScheduler,
+} from './modules/hiring/hiring.scheduler.js';
 import { logger } from './utils/logger.js';
 
 async function bootstrap() {
@@ -12,6 +16,10 @@ async function bootstrap() {
     enabled: env.schedulerEnabled,
     intervalMinutes: env.scanIntervalMinutes,
     runOnStartup: env.scanOnStartup,
+  };
+  let hiringSchedulerOptions = {
+    enabled: env.hiringScanEnabled,
+    intervalMinutes: env.hiringScanIntervalMinutes,
   };
 
   if (dbConnected) {
@@ -23,6 +31,12 @@ async function bootstrap() {
         runOnStartup: env.scanOnStartup,
       };
     }
+    if (settings?.hiringScheduler) {
+      hiringSchedulerOptions = {
+        enabled: settings.hiringScheduler.enabled ?? env.hiringScanEnabled,
+        intervalMinutes: settings.hiringScheduler.intervalMinutes ?? env.hiringScanIntervalMinutes,
+      };
+    }
   }
 
   const server = app.listen(env.port, () => {
@@ -31,16 +45,20 @@ async function bootstrap() {
       dbConnected,
       schedulerEnabled: schedulerOptions.enabled,
       scanIntervalMinutes: schedulerOptions.intervalMinutes,
+      hiringSchedulerEnabled: hiringSchedulerOptions.enabled,
+      hiringScanIntervalMinutes: hiringSchedulerOptions.intervalMinutes,
     });
   });
 
   if (dbConnected) {
     startScheduler(schedulerOptions);
+    startHiringScheduler(hiringSchedulerOptions);
   }
 
   const shutdown = async (signal) => {
     logger.info(`Received ${signal}. Shutting down FundFlow gracefully...`);
     stopScheduler();
+    stopHiringScheduler();
     server.close(async () => {
       await disconnectDB();
       process.exit(0);
